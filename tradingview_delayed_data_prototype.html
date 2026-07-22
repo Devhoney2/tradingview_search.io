@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TradingView Delayed Data Prototype</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:Inter,Arial,sans-serif;background:#0b0e11;color:#f3f5f7}
+  .app{height:100vh;display:flex;flex-direction:column}.topbar{height:58px;background:#131722;border-bottom:1px solid #2a2e39;display:flex;align-items:center;padding:0 22px;gap:18px}
+  .logo{font-weight:700;font-size:18px}.search-wrap{flex:1;max-width:680px;position:relative}.search{width:100%;background:#1e222d;border:1px solid #363a45;color:white;padding:12px 16px;border-radius:8px;font-size:15px;outline:none}
+  .main{display:flex;flex:1;min-height:0}.sidebar{width:88px;background:#11151c;border-right:1px solid #2a2e39}.content{flex:1;display:flex;align-items:center;justify-content:center;padding:28px}
+  .panel{width:min(820px,92vw);background:#131722;border:1px solid #2a2e39;border-radius:14px;box-shadow:0 22px 60px rgba(0,0,0,.35);overflow:hidden}
+  .panel-head{padding:22px 24px;border-bottom:1px solid #2a2e39}.panel-head h1{font-size:22px;margin:0 0 8px}.panel-head p{margin:0;color:#a9b0bf;font-size:14px}
+  .tabs{display:flex;gap:8px;padding:14px 24px;border-bottom:1px solid #2a2e39}.tab{padding:7px 12px;border-radius:6px;background:#1e222d;color:#b8bec9;font-size:13px}.tab.active{background:#2962ff;color:#fff}
+  .rows{padding:8px}.row{display:grid;grid-template-columns:120px 1fr 130px;align-items:center;padding:15px 16px;border-radius:9px;cursor:pointer;transition:.2s;border:1px solid transparent}.row:hover{background:#1b202b;border-color:#313744}.ticker{font-weight:700}.meta{color:#a9b0bf;font-size:13px;margin-top:4px}.status{text-align:right;font-weight:700;font-size:13px}.live{color:#38c172}.delay10{color:#f3b33d}.delay15{color:#ff7a59}
+  .chart{display:none;width:min(980px,94vw);height:620px;background:#131722;border:1px solid #2a2e39;border-radius:14px;overflow:hidden;box-shadow:0 22px 60px rgba(0,0,0,.35)}
+  .chart-head{height:64px;border-bottom:1px solid #2a2e39;padding:13px 18px;display:flex;align-items:center;justify-content:space-between}.chart-title{font-weight:700}.badge{padding:7px 10px;border-radius:999px;background:#173c2a;color:#5de291;font-size:12px;font-weight:700}.canvas{height:calc(100% - 64px);position:relative;background:linear-gradient(#151a23 1px,transparent 1px),linear-gradient(90deg,#151a23 1px,transparent 1px);background-size:42px 42px}.line{position:absolute;left:6%;right:5%;top:50%;height:3px;background:linear-gradient(90deg,#8ab4ff,#2962ff);transform:skewY(-8deg);border-radius:999px}.toast{position:absolute;right:24px;top:24px;background:#18291f;border:1px solid #2e6a43;padding:12px 15px;border-radius:8px;color:#8df0aa;font-size:13px}
+  .modal-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.66);align-items:center;justify-content:center;padding:20px}.modal{width:min(460px,94vw);background:#171b24;border:1px solid #343a46;border-radius:14px;padding:24px;box-shadow:0 25px 70px rgba(0,0,0,.5)}.modal h2{margin:0 0 10px;font-size:21px}.modal p{color:#bbc2ce;line-height:1.5}.detail{background:#10141b;border:1px solid #2a2e39;border-radius:9px;padding:14px;margin:16px 0}.detail strong{display:block;margin-bottom:6px}.actions{display:flex;gap:10px;justify-content:flex-end}.btn{border:0;border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer}.secondary{background:#2a2e39;color:#fff}.primary{background:#2962ff;color:#fff}
+  .hint{padding:12px 24px 18px;color:#7f8794;font-size:12px}
+  @media(max-width:700px){.sidebar{display:none}.row{grid-template-columns:95px 1fr 95px}.content{padding:14px}.panel{width:100%}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar"><div class="logo">TradingView</div><div class="search-wrap"><input class="search" value="Gold" aria-label="Search symbols"></div></div>
+  <div class="main"><div class="sidebar"></div><div class="content">
+    <section class="panel" id="searchPanel">
+      <div class="panel-head"><h1>Symbol Search</h1><p>Choose a market instrument and check its data status before opening the chart.</p></div>
+      <div class="tabs"><div class="tab active">All</div><div class="tab">Forex</div><div class="tab">Futures</div><div class="tab">CFDs</div></div>
+      <div class="rows">
+        <div class="row" data-type="live"><div><div class="ticker">XAUUSD</div><div class="meta">Gold Spot</div></div><div><div>OANDA</div><div class="meta">Forex · Spot</div></div><div class="status live">Real-time</div></div>
+        <div class="row" data-type="delay10"><div><div class="ticker">GC1!</div><div class="meta">Gold Futures</div></div><div><div>COMEX</div><div class="meta">Continuous Contract</div></div><div class="status delay10">D10 min</div></div>
+        <div class="row" data-type="delay15"><div><div class="ticker">GOLD</div><div class="meta">Gold CFD</div></div><div><div>Example Broker</div><div class="meta">CFD</div></div><div class="status delay15">D15 min</div></div>
+      </div>
+      <div class="hint">Click any delayed symbol to see the warning. Click XAUUSD to open a real-time chart.</div>
+    </section>
+    <section class="chart" id="chartPanel">
+      <div class="chart-head"><div><div class="chart-title">XAUUSD · Gold Spot</div><div class="meta">OANDA</div></div><div class="badge">Real-time</div></div>
+      <div class="canvas"><div class="line"></div><div class="toast">XAUUSD opened with real-time data</div></div>
+    </section>
+  </div></div>
+</div>
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <h2 id="modalTitle">Delayed Market Data</h2>
+    <p id="modalText">This symbol uses delayed market data.</p>
+    <div class="detail"><strong id="symbolDetail">GC1! · COMEX Gold Futures</strong><span id="delayDetail">Data status: D10 min</span></div>
+    <div class="actions"><button class="btn secondary" id="chooseAnother">Choose Another Symbol</button><button class="btn primary" id="openAnyway">Open Anyway</button></div>
+  </div>
+</div>
+<script>
+const rows=document.querySelectorAll('.row');
+const modal=document.getElementById('modalBackdrop');
+const modalText=document.getElementById('modalText');
+const symbolDetail=document.getElementById('symbolDetail');
+const delayDetail=document.getElementById('delayDetail');
+const searchPanel=document.getElementById('searchPanel');
+const chartPanel=document.getElementById('chartPanel');
+let selectedDelay='';
+rows.forEach(row=>row.addEventListener('click',()=>{
+  const type=row.dataset.type;
+  if(type==='live'){searchPanel.style.display='none';chartPanel.style.display='block';return;}
+  selectedDelay=type==='delay10'?'10':'15';
+  const ticker=row.querySelector('.ticker').textContent;
+  const provider=row.children[1].children[0].textContent;
+  modalText.textContent=`This symbol uses market data delayed by ${selectedDelay} minutes.`;
+  symbolDetail.textContent=`${ticker} · ${provider}`;
+  delayDetail.textContent=`Data status: D${selectedDelay} min`;
+  modal.style.display='flex';
+}));
+document.getElementById('chooseAnother').onclick=()=>modal.style.display='none';
+document.getElementById('openAnyway').onclick=()=>{modal.style.display='none';alert(`Prototype action: opening delayed chart with D${selectedDelay} min data.`)};
+modal.addEventListener('click',e=>{if(e.target===modal)modal.style.display='none'});
+</script>
+</body>
+</html>
